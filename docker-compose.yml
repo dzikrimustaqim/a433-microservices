@@ -1,0 +1,32 @@
+# Menentukan versi format berkas Docker Compose (versi 2 atau lebih)
+version: "3.8"
+
+# Daftar service (container) yang akan dijalankan bersama oleh Docker Compose
+services:
+  # Service aplikasi web Item App (Node.js & Express)
+  item-app:
+    # Menggunakan Docker image item-app:v1 yang disimpan di GitHub Packages (GHCR)
+    image: ghcr.io/dzikrimustaqim/item-app:v1
+    # Melakukan port mapping dari port 80 di host ke port 8080 di container agar dapat diakses melalui HTTP standar
+    ports:
+      - "80:8080"
+    # Memastikan service item-app hanya diluncurkan setelah service database item-db berjalan
+    depends_on:
+      - item-db
+    # Menerapkan restart policy agar container selalu di-restart otomatis apabila terhenti
+    restart: always
+
+  # Service database MongoDB untuk menyimpan data item
+  item-db:
+    # Menggunakan official image MongoDB versi 3 dari Docker Hub
+    image: mongo:3
+    # Memasang named volume app-db ke direktori penyimpanan data MongoDB (/data/db) agar data persisten
+    volumes:
+      - app-db:/data/db
+    # Menerapkan restart policy agar container database selalu di-restart otomatis apabila terhenti
+    restart: always
+
+# Mendefinisikan named volume yang digunakan oleh service item-db untuk persistensi data
+volumes:
+  # Volume bernama app-db untuk menyimpan data database MongoDB
+  app-db:
