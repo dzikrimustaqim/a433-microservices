@@ -1,0 +1,79 @@
+# Workflow GitHub Actions CI untuk branch karsajobs (Backend Go)
+name: CI Karsa Jobs Backend
+
+# Menjalankan pipeline secara otomatis setiap ada push atau pull request pada branch karsajobs
+on:
+  push:
+    branches:
+      - karsajobs
+  pull_request:
+    branches:
+      - karsajobs
+
+# Memberikan izin baca kode dan izin tulis ke GitHub Packages (GHCR) menggunakan GITHUB_TOKEN bawaan
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # Tahap 1: Menginstal hadolint dan memeriksa kualitas berkas Dockerfile
+  lint-dockerfile:
+    name: lint-dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      # Mengambil source code repository pada branch karsajobs
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Mengunduh dan memasang binary hadolint versi terbaru
+      - name: Install hadolint
+        run: |
+          wget -qO /usr/local/bin/hadolint https://github.com/hadolint/hadolint/releases/latest/download/hadolint-Linux-x86_64
+          chmod +x /usr/local/bin/hadolint
+          hadolint --version
+
+      # Menjalankan hadolint terhadap berkas Dockerfile
+      - name: Run hadolint on Dockerfile
+        run: hadolint Dockerfile
+
+  # Tahap 2: Menjalankan unit test backend Go setelah lint-dockerfile berhasil
+  test-app:
+    name: test-app
+    needs: lint-dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      # Mengambil source code repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Menyiapkan runtime Go versi 1.15 sesuai go.mod starter project
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.15"
+
+      # Menjalankan seluruh unit test Go dalam mode short
+      - name: Run Go unit tests
+        run: go test -v -short --count=1 $(go list ./...)
+
+  # Tahap 3: Build dan push Docker image karsajobs:latest ke GitHub Packages (GHCR) setelah test-app berhasil
+  build-app-karsajobs:
+    name: build-app-karsajobs
+    needs: test-app
+    runs-on: ubuntu-latest
+    steps:
+      # Mengambil source code repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Login ke GitHub Container Registry (ghcr.io) memakai GITHUB_TOKEN bawaan
+      - name: Login to GitHub Packages (GHCR)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # Build Docker image karsajobs:latest dari Dockerfile
+      - name: Build Docker image karsajobs
+        run: docker build -t ghcr.io/dzikrimustaqim/karsajobs:latest .
+
+      # Push Docker image karsajobs:latest ke GitHub Packages (GHCR)
+      - name: Push Docker image karsajobs
+        run: docker push ghcr.io/dzikrimustaqim/karsajobs:latest
