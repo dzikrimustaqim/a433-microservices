@@ -1,0 +1,59 @@
+# Workflow GitHub Actions CI untuk branch karsajobs-ui (Frontend Vue.js)
+name: CI Karsa Jobs UI Frontend
+
+# Menjalankan pipeline secara otomatis setiap ada push atau pull request pada branch karsajobs-ui
+on:
+  push:
+    branches:
+      - karsajobs-ui
+  pull_request:
+    branches:
+      - karsajobs-ui
+
+# Memberikan izin baca kode dan izin tulis ke GitHub Packages (GHCR) menggunakan GITHUB_TOKEN bawaan
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # Tahap 1: Menginstal hadolint dan memeriksa kualitas berkas Dockerfile
+  lint-dockerfile:
+    name: lint-dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      # Mengambil source code repository pada branch karsajobs-ui
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Mengunduh dan memasang binary hadolint versi terbaru
+      - name: Install hadolint
+        run: |
+          wget -qO /usr/local/bin/hadolint https://github.com/hadolint/hadolint/releases/latest/download/hadolint-Linux-x86_64
+          chmod +x /usr/local/bin/hadolint
+          hadolint --version
+
+      # Menjalankan hadolint terhadap berkas Dockerfile
+      - name: Run hadolint on Dockerfile
+        run: hadolint Dockerfile
+
+  # Tahap 2: Build dan push Docker image karsajobs-ui:latest ke GitHub Packages (GHCR) setelah lint-dockerfile berhasil
+  build-app-karsajobs-ui:
+    name: build-app-karsajobs-ui
+    needs: lint-dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      # Mengambil source code repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Login ke GitHub Container Registry (ghcr.io) memakai GITHUB_TOKEN bawaan
+      - name: Login to GitHub Packages (GHCR)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # Build Docker image karsajobs-ui:latest dari Dockerfile
+      - name: Build Docker image karsajobs-ui
+        run: docker build -t ghcr.io/dzikrimustaqim/karsajobs-ui:latest .
+
+      # Push Docker image karsajobs-ui:latest ke GitHub Packages (GHCR)
+      - name: Push Docker image karsajobs-ui
+        run: docker push ghcr.io/dzikrimustaqim/karsajobs-ui:latest
