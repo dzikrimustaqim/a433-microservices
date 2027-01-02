@@ -1,0 +1,14 @@
+# Versi API Kubernetes untuk object ConfigMap
+apiVersion: v1
+# Jenis resource Kubernetes: ConfigMap untuk menyimpan konfigurasi non-sensitif MongoDB
+kind: ConfigMap
+# Metadata identitas object ConfigMap
+metadata:
+  # Nama ConfigMap yang akan di-mount ke direktori /config pada container MongoDB
+  name: mongo-configmap
+# Isi data ConfigMap yang diperlakukan sebagai berkas mongo.conf
+data:
+  # Berkas konfigurasi mongo.conf untuk menentukan direktori penyimpanan data MongoDB
+  mongo.conf: |
+    storage:
+      dbPath: /data/db

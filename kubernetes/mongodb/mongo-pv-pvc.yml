@@ -1,0 +1,48 @@
+# Versi API Kubernetes untuk object PersistentVolume
+apiVersion: v1
+# Jenis resource Kubernetes: PersistentVolume untuk menyediakan ruang penyimpanan persisten pada node
+kind: PersistentVolume
+# Metadata identitas PersistentVolume
+metadata:
+  # Nama PersistentVolume untuk MongoDB
+  name: mongo-pv
+  # Label untuk mempermudah identifikasi volume
+  labels:
+    type: local
+    app: mongodb
+# Spesifikasi kapasitas, mode akses, dan lokasi penyimpanan PersistentVolume
+spec:
+  # Nama StorageClass manual agar cocok dengan PersistentVolumeClaim
+  storageClassName: manual
+  # Kapasitas ruang penyimpanan yang dialokasikan sebesar 1 GiB
+  capacity:
+    storage: 1Gi
+  # Mode akses ReadWriteOnce: volume dapat di-mount baca-tulis oleh satu node
+  accessModes:
+    - ReadWriteOnce
+  # Kebijakan retensi agar data tetap tersimpan meskipun PVC dihapus
+  persistentVolumeReclaimPolicy: Retain
+  # Lokasi penyimpanan langsung pada filesystem node (hostPath)
+  hostPath:
+    path: /mnt/data/mongodb
+    type: DirectoryOrCreate
+---
+# Versi API Kubernetes untuk object PersistentVolumeClaim
+apiVersion: v1
+# Jenis resource Kubernetes: PersistentVolumeClaim untuk meminta alokasi penyimpanan dari PersistentVolume
+kind: PersistentVolumeClaim
+# Metadata identitas PersistentVolumeClaim
+metadata:
+  # Nama PersistentVolumeClaim yang akan dipasang pada StatefulSet MongoDB
+  name: mongo-pvc
+# Spesifikasi permintaan penyimpanan
+spec:
+  # Menggunakan StorageClass manual agar terikat (bound) ke mongo-pv
+  storageClassName: manual
+  # Mode akses yang diminta sesuai dengan PersistentVolume
+  accessModes:
+    - ReadWriteOnce
+  # Jumlah kapasitas penyimpanan yang diminta sebesar 1 GiB
+  resources:
+    requests:
+      storage: 1Gi

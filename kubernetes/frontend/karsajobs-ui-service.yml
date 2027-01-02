@@ -1,0 +1,29 @@
+# Versi API Kubernetes untuk object Service
+apiVersion: v1
+# Jenis resource Kubernetes: Service untuk mengekspos frontend Karsa Jobs UI ke pengguna melalui browser
+kind: Service
+# Metadata identitas Service frontend
+metadata:
+  # Nama Service frontend Karsa Jobs UI
+  name: karsajobs-ui-service
+  # Label identifikasi Service
+  labels:
+    app: karsajobs-ui
+    tier: frontend
+# Spesifikasi jaringan Service
+spec:
+  # Tipe NodePort agar halaman web frontend dapat diakses melalui <Node_IP>:30081
+  type: NodePort
+  # Selector label untuk meneruskan permintaan ke pod frontend karsajobs-ui
+  selector:
+    app: karsajobs-ui
+  # Pemetaan port Service, container, dan custom NodePort
+  ports:
+    # Protokol komunikasi TCP
+    - protocol: TCP
+      # Port internal Service di dalam cluster
+      port: 8000
+      # Port target pada container frontend karsajobs-ui
+      targetPort: 8000
+      # Custom NodePort 30081 agar mudah diakses di browser (http://127.0.0.1:30081)
+      nodePort: 30081

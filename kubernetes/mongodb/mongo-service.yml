@@ -1,0 +1,26 @@
+# Versi API Kubernetes untuk object Service
+apiVersion: v1
+# Jenis resource Kubernetes: Service untuk menyediakan alamat jaringan tetap bagi StatefulSet MongoDB
+kind: Service
+# Metadata identitas Service MongoDB
+metadata:
+  # Nama Service yang dipakai oleh backend (MONGO_HOST) untuk menghubungi database MongoDB
+  name: mongo-service
+  # Label identifikasi service
+  labels:
+    app: mongodb
+# Spesifikasi jaringan Service
+spec:
+  # Menggunakan Headless Service (clusterIP: None) agar cocok untuk StatefulSet MongoDB
+  clusterIP: None
+  # Daftar port yang diekspos oleh Service
+  ports:
+    # Nama port layanan database
+    - name: mongodb
+      # Port Service yang diakses oleh pod lain di dalam cluster
+      port: 27017
+      # Port target pada container MongoDB
+      targetPort: 27017
+  # Selector label untuk mengarahkan lalu lintas ke pod dengan label app: mongodb
+  selector:
+    app: mongodb

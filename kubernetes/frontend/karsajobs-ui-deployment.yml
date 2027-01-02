@@ -1,0 +1,48 @@
+# Versi API Kubernetes untuk object Deployment
+apiVersion: apps/v1
+# Jenis resource Kubernetes: Deployment untuk mengelola pod aplikasi frontend Karsa Jobs UI (Vue.js)
+kind: Deployment
+# Metadata identitas Deployment frontend
+metadata:
+  # Nama Deployment frontend
+  name: karsajobs-ui
+  # Label identifikasi Deployment
+  labels:
+    app: karsajobs-ui
+    tier: frontend
+# Spesifikasi Deployment
+spec:
+  # Jumlah replika pod frontend yang dijalankan
+  replicas: 1
+  # Selector untuk mencocokkan pod yang dikelola oleh Deployment ini
+  selector:
+    matchLabels:
+      app: karsajobs-ui
+  # Template spesifikasi pod frontend
+  template:
+    metadata:
+      # Label pod agar cocok dengan selector Deployment dan Service
+      labels:
+        app: karsajobs-ui
+        tier: frontend
+    spec:
+      # Daftar container di dalam pod
+      containers:
+        # Nama container frontend
+        - name: karsajobs-ui
+          # Menggunakan Docker image frontend Karsa Jobs UI yang tersimpan di GitHub Packages (GHCR)
+          image: ghcr.io/dzikrimustaqim/karsajobs-ui:latest
+          # Kebijakan penarikan image agar selalu mengecek versi terbaru jika belum ada di lokal
+          imagePullPolicy: Always
+          # Port yang dibuka oleh aplikasi Vue.js (vue-cli-service serve --port 8000) di dalam container
+          ports:
+            - name: http
+              containerPort: 8000
+          # Pembatasan dan permintaan resource CPU & memori container
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"

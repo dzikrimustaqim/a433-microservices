@@ -1,0 +1,85 @@
+# Versi API Kubernetes untuk object StatefulSet
+apiVersion: apps/v1
+# Jenis resource Kubernetes: StatefulSet untuk menjalankan workload stateful seperti database MongoDB
+kind: StatefulSet
+# Metadata identitas StatefulSet
+metadata:
+  # Nama StatefulSet MongoDB
+  name: mongodb
+  # Label identifikasi StatefulSet
+  labels:
+    app: mongodb
+# Spesifikasi StatefulSet
+spec:
+  # Nama Headless Service yang mengatur identitas jaringan DNS pod StatefulSet
+  serviceName: mongo-service
+  # Jumlah replika pod MongoDB yang dijalankan
+  replicas: 1
+  # Selector untuk mencocokkan pod yang dikelola StatefulSet ini
+  selector:
+    matchLabels:
+      app: mongodb
+  # Template spesifikasi pod yang akan dibuat
+  template:
+    metadata:
+      # Label yang diberikan pada pod agar cocok dengan selector StatefulSet dan Service
+      labels:
+        app: mongodb
+    spec:
+      # Daftar container di dalam pod
+      containers:
+        # Nama container database
+        - name: mongodb
+          # Menggunakan official image MongoDB versi 4.4 yang kompatibel dengan driver Go mongo-driver v1.4
+          image: mongo:4.4
+          # Argumen untuk menjalankan mongod menggunakan berkas konfigurasi dari ConfigMap (/config/mongo.conf)
+          args:
+            - "--config"
+            - "/config/mongo.conf"
+          # Port yang dibuka oleh container MongoDB
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          # Environment variable untuk inisialisasi akun root MongoDB dari berkas Secret yang di-mount
+          env:
+            # Path berkas berisi username root MongoDB dari volume Secret
+            - name: MONGO_INITDB_ROOT_USERNAME_FILE
+              value: /etc/mongo-credentials/MONGO_ROOT_USERNAME
+            # Path berkas berisi password root MongoDB dari volume Secret
+            - name: MONGO_INITDB_ROOT_PASSWORD_FILE
+              value: /etc/mongo-credentials/MONGO_ROOT_PASSWORD
+          # Pembatasan dan permintaan resource CPU & memori container
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          # Pemasangan (mount) volume ke dalam direktori container
+          volumeMounts:
+            # Mount Persistent Volume ke /data/db untuk menyimpan data database secara persisten
+            - name: mongo-storage
+              mountPath: /data/db
+            # Mount ConfigMap mongo-configmap ke /config untuk menyediakan berkas mongo.conf
+            - name: mongo-config
+              mountPath: /config
+              readOnly: true
+            # Mount Secret mongo-secret ke /etc/mongo-credentials untuk menyediakan file kredensial root
+            - name: mongo-secret-volume
+              mountPath: /etc/mongo-credentials
+              readOnly: true
+      # Definisi sumber volume yang digunakan pada volumeMounts di atas
+      volumes:
+        # Volume penyimpanan persisten yang merujuk pada PersistentVolumeClaim mongo-pvc
+        - name: mongo-storage
+          persistentVolumeClaim:
+            claimName: mongo-pvc
+        # Volume konfigurasi yang merujuk pada ConfigMap mongo-configmap
+        - name: mongo-config
+          configMap:
+            name: mongo-configmap
+        # Volume kredensial yang merujuk pada Secret mongo-secret
+        - name: mongo-secret-volume
+          secret:
+            secretName: mongo-secret

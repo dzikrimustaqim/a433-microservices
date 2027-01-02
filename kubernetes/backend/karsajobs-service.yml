@@ -1,0 +1,29 @@
+# Versi API Kubernetes untuk object Service
+apiVersion: v1
+# Jenis resource Kubernetes: Service untuk mengekspos backend Karsa Jobs (Go API) agar dapat diakses frontend/browser
+kind: Service
+# Metadata identitas Service backend
+metadata:
+  # Nama Service backend Karsa Jobs
+  name: karsajobs-service
+  # Label identifikasi Service
+  labels:
+    app: karsajobs
+    tier: backend
+# Spesifikasi jaringan Service
+spec:
+  # Tipe NodePort agar API backend dapat diakses dari luar cluster melalui <Node_IP>:30080
+  type: NodePort
+  # Selector label untuk meneruskan permintaan ke pod backend karsajobs
+  selector:
+    app: karsajobs
+  # Pemetaan port Service, container, dan custom NodePort
+  ports:
+    # Protokol komunikasi TCP
+    - protocol: TCP
+      # Port internal Service di dalam cluster
+      port: 8080
+      # Port target pada container backend karsajobs
+      targetPort: 8080
+      # Custom NodePort 30080 agar cocok dengan konfigurasi VUE_APP_BACKEND di frontend (.env)
+      nodePort: 30080
